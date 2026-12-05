@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QR Code Generator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%236D5DFC%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2736%27 font-family=%27Arial%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27white%27%3ER%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root { --bg:#0B0B14; --panel:#151524; --line:#2A2A40; --text:#F5F5FA; --muted:#A3A3B8; --brand:#6D5DFC; --accent:#22D3EE; --ok:#34D399; --warn:#FBBF24; --err:#F87171; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 28px 16px 60px; }
+    h1 { font-size: 26px; margin: 0 0 6px; }
+    .muted { color: var(--muted); }
+    code { font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 14px; background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 5px; word-break: break-all; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 18px; }
+    input[type=url] { width: 100%; font: inherit; color: var(--text); background: #0F0F1B; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-height: 48px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+    button { appearance: none; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 46px; font: inherit; font-weight: 600; cursor: pointer; color: #fff; background: var(--brand); }
+    button.secondary { background: #2A2A40; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    #msg { margin: 12px 0 0; }
+    .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
+    .qr-wrap { margin-top: 18px; text-align: center; }
+    #qr { width: min(100%, 360px); height: auto; background: #fff; border-radius: 12px; }
+    label { cursor: pointer; }
+  </style>
+  <!-- QR library, pinned version -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <!-- Reads AR_CONFIG.deployedUrl so you only set your URL in one place -->
+  <script src="../config.js"></script>
+</head>
+<body>
+<main>
+  <h1>QR code for your AR card</h1>
+  <p class="muted">
+    Enter the <b>public HTTPS address</b> where the site is deployed (GitHub Pages, Netlify…).
+    Local addresses are refused, because a printed QR code must keep working for everyone.
+  </p>
+
+  <section class="panel">
+    <label for="url"><b>Deployed URL</b></label>
+    <input id="url" type="url" inputmode="url" placeholder="https://your-username.github.io/webar/" autocomplete="off" spellcheck="false" />
+    <div class="row">
+      <label><input id="test" type="checkbox" /> This is a temporary test link (ngrok / Cloudflare tunnel) — not for print</label>
+    </div>
+    <div class="row">
+      <button id="make" type="button">Generate QR</button>
+    </div>
+    <p id="msg"></p>
+
+    <div class="qr-wrap" id="out" hidden>
+      <canvas id="qr" width="1024" height="1024" aria-label="QR code"></canvas>
+      <p><code id="encoded"></code></p>
+      <div class="row" style="justify-content:center">
+        <button id="png" type="button">Download PNG</button>
+        <button id="svg" type="button" class="secondary">Download SVG (best for print)</button>
+      </div>
+      <p class="muted" style="font-size:14px">Print at least 2 × 2 cm, black on white, with the white border kept.
+        Test-scan the printed code with both an iPhone and an Android phone.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const CFG = window.AR_CONFIG || {};
+
+  // Hosts that only work on your own computer/network → never allowed in a QR code.
+  function isLocalHost(host) {
+    host = host.replace(/^\[|\]$/g, '').toLowerCase();
+    if (host === 'localhost' || host.endsWith('.localhost') || host === '0.0.0.0' || host === '::1') return true;
+    if (/\.(local|lan|internal|home|test|invalid)$/.test(host)) return true;
+    const m = host.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+    if (m) {
+      const [a, b] = [Number(m[1]), Number(m[2])];
+      return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
+    }
+    return /^(fc|fd|fe80)/.test(host); // private / link-local IPv6
+  }
+
+  // Tunnel / preview hosts whose URLs change or expire → only allowed as an explicit test.
+  const TEMP_HOSTS = [
+    'ngrok.io', 'ngrok-free.app', 'ngrok.app', 'ngrok-free.dev', 'ngrok.dev', 'trycloudflare.com',
+    'loca.lt', 'localtunnel.me', 'serveo.net', 'lhr.life', 'localhost.run', 'pinggy.link',
+    'pinggy.online', 'devtunnels.ms', 'github.dev', 'app.github.dev', 'gitpod.io', 'csb.app',
+  ];
+  const isTempHost = (host) => TEMP_HOSTS.some((d) => host === d || host.endsWith('.' + d));
+
+  /** Returns { url, error, temp }. */
+  function validate(raw) {
+    let u;
+    try { u = new URL(raw.trim()); } catch (e) { return { error: 'That is not a valid URL. It should start with https://' }; }
+    if (u.protocol !== 'https:') return { error: 'Use an https:// address — phones only allow the camera on HTTPS pages.' };
+    if (isLocalHost(u.hostname)) return { error: `“${u.hostname}” only works on your own computer/network. Deploy the site first (see README) and use its public URL.` };
+    return { url: u.href, temp: isTempHost(u.hostname) };
+  }
+
+  let current = null; // { qr, url, temp }
+
+  function draw() {
+    $('msg').className = '';
+    $('msg').textContent = '';
+    $('out').hidden = true;
+    const v = validate($('url').value);
+    if (v.error) { $('msg').className = 'err'; $('msg').textContent = v.error; return; }
+    if (v.temp && !$('test').checked) {
+      $('msg').className = 'err';
+      $('msg').textContent = 'This looks like a temporary tunnel address — it will stop working. ' +
+        'Use your deployed URL for printing, or tick “temporary test link” to make a test-only QR.';
+      return;
+    }
+
+    const qr = qrcode(0, 'M');      // auto size, medium error correction
+    qr.addData(v.url);
+    qr.make();
+    current = { qr, url: v.url, temp: v.temp };
+
+    const canvas = $('qr');
+    const g = canvas.getContext('2d');
+    const n = qr.getModuleCount();
+    const quiet = 4;                       // white border (required by the QR spec)
+    const footer = v.temp ? 90 : 0;
+    const cell = Math.floor(1024 / (n + quiet * 2));
+    const size = cell * (n + quiet * 2);
+    canvas.width = size;
+    canvas.height = size + footer;
+    g.fillStyle = '#FFFFFF';
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.fillStyle = '#000000';
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) g.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+      }
+    }
+    if (v.temp) {
+      g.fillStyle = '#D00000';
+      g.font = '700 48px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('TEST ONLY — temporary URL', size / 2, size + 60);
+    }
+
+    $('encoded').textContent = v.url;
+    $('out').hidden = false;
+    $('msg').className = v.temp ? 'warn' : 'ok';
+    $('msg').textContent = v.temp
+      ? '⚠️ Test QR generated. Do not print it on your cards — regenerate with the deployed URL.'
+      : '✅ QR generated. Scan it with your phone to check it opens the AR page.';
+  }
+
+  function download(name, href) {
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  $('make').addEventListener('click', draw);
+  $('url').addEventListener('keydown', (e) => { if (e.key === 'Enter') draw(); });
+  $('png').addEventListener('click', () => {
+    download(current.temp ? 'ar-card-qr-TEST.png' : 'ar-card-qr.png', $('qr').toDataURL('image/png'));
+  });
+  $('svg').addEventListener('click', () => {
+    const svg = current.qr.createSvgTag({ cellSize: 10, margin: 40, scalable: true });
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    download(current.temp ? 'ar-card-qr-TEST.svg' : 'ar-card-qr.svg', URL.createObjectURL(blob));
+  });
+
+  // Prefill: ?url=… → config.js deployedUrl → this site's own address (if it is public).
+  (function prefill() {
+    const fromQuery = new URLSearchParams(location.search).get('url');
+    const ownSite = new URL('../', location.href).href;
+    const candidates = [fromQuery, CFG.deployedUrl, location.protocol === 'https:' ? ownSite : ''];
+    const first = candidates.find((c) => c && !validate(c).error && !validate(c).temp);
+    if (first) { $('url').value = first; draw(); }
+    else if (!CFG.deployedUrl) {
+      $('msg').className = 'muted';
+      $('msg').textContent = 'Tip: set deployedUrl in config.js and it will be filled in here automatically.';
+    }
+  })();
+</script>
+</body>
+</html>

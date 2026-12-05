@@ -1,0 +1,231 @@
+/* ==========================================================================
+   style.css — 2D overlays only (the 3D content is styled in config.js/app.js)
+   Mobile-first. Note: do NOT give html/body a background colour — MindAR puts
+   the camera <video> behind the transparent WebGL canvas.
+   ========================================================================== */
+
+:root {
+  --brand: #6D5DFC;          /* overwritten from config.js by app.js */
+  --accent: #22D3EE;
+  --bg: #0B0B14;
+  --panel: rgba(20, 20, 34, 0.86);
+  --text: #F5F5FA;
+  --muted: #A3A3B8;
+  --radius: 18px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- Full-screen loading / start / message screen ---------- */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px calc(24px + var(--safe-bottom));
+  background: var(--bg); /* fallback for browsers without color-mix() */
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--brand) 35%, transparent), transparent 70%),
+    var(--bg);
+  overflow-y: auto;
+  transition: opacity .35s ease;
+}
+.screen.is-hiding { opacity: 0; pointer-events: none; }
+
+.screen__card {
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+}
+
+.brand-mark {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 14px;
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  font-size: 38px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--brand), var(--accent));
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--brand) 45%, transparent);
+}
+
+h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.02em; }
+h2 { margin: 0 0 10px; font-size: 19px; }
+p  { margin: 8px 0; line-height: 1.45; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+.state { margin-top: 26px; }
+.state--message {
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: var(--radius);
+  padding: 18px 18px 14px;
+  font-size: 15px;
+}
+.state--message ol { padding-left: 20px; margin: 8px 0; }
+.state--message li { margin: 6px 0; line-height: 1.4; }
+.state--message code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  background: rgba(255,255,255,.08);
+  padding: 1px 5px;
+  border-radius: 5px;
+  overflow-wrap: anywhere; /* wrap long paths only when they don't fit on their own line */
+}
+.state--message a { color: var(--accent); }
+
+.spinner {
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.15);
+  border-top-color: var(--accent);
+  animation: spin .9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.btn {
+  appearance: none;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.06);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  padding: 14px 22px;
+  min-height: 48px;           /* comfortable touch target */
+  border-radius: 14px;
+  cursor: pointer;
+  margin-top: 12px;
+}
+.btn--primary {
+  width: 100%;
+  border: 0;
+  color: #fff;
+  background: var(--brand); /* fallback */
+  background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 60%, var(--accent)));
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--brand) 40%, transparent);
+}
+.btn:active { transform: scale(.98); }
+
+/* ---------- "Point your camera at the card" hint ---------- */
+.hint {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  pointer-events: none;       /* never block taps on the AR buttons */
+}
+.hint__frame {
+  position: relative;
+  width: min(72vw, 340px);
+  aspect-ratio: 85 / 55;      /* business-card shape */
+  display: grid;
+  place-items: center;
+}
+.hint__card {
+  max-width: 88%;
+  max-height: 88%;
+  border-radius: 8px;
+  opacity: .35;
+}
+.corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 4px solid #fff;
+  filter: drop-shadow(0 0 6px rgba(0,0,0,.6));
+}
+.corner.tl { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 12px; }
+.corner.tr { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 12px; }
+.corner.bl { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 12px; }
+.corner.br { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 12px; }
+.hint__scanline {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 14px var(--accent);
+  animation: scan 2.2s ease-in-out infinite alternate;
+}
+@keyframes scan { from { top: 8%; } to { top: 92%; } }
+.hint__text {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--panel);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* ---------- Unmute pill ----------
+   Top-right corner: it must not cover the 3D social buttons, which sit low on the screen. */
+.pill-btn {
+  position: fixed;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  top: calc(12px + var(--safe-top));
+  z-index: 6;
+  appearance: none;
+  border: 1px solid rgba(255,255,255,.18);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 12px 20px;
+  min-height: 46px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ?debug shows A-Frame's stats panel in the top-left corner — keep the pill clear of it */
+.is-debug .pill-btn { top: calc(250px + var(--safe-top)); }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(70px + var(--safe-top)); /* below the unmute pill */
+  transform: translateX(-50%);
+  z-index: 7;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--panel);
+  font-size: 14px;
+  text-align: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.toast a { color: var(--accent); font-weight: 600; }

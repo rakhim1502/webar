@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Target Compiler</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%236D5DFC%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2736%27 font-family=%27Arial%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27white%27%3ER%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root { --bg:#0B0B14; --panel:#151524; --line:#2A2A40; --text:#F5F5FA; --muted:#A3A3B8; --brand:#6D5DFC; --accent:#22D3EE; --ok:#34D399; --warn:#FBBF24; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }
+    h1 { font-size: 26px; margin: 0 0 6px; }
+    h2 { font-size: 18px; margin: 28px 0 8px; }
+    p { margin: 8px 0; }
+    .muted { color: var(--muted); }
+    code { font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 14px; background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 5px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 18px; }
+    .drop { position: relative; border: 2px dashed var(--line); border-radius: 12px; min-height: 180px; display: grid; place-items: center; text-align: center; padding: 12px; overflow: hidden; }
+    .drop.is-over { border-color: var(--accent); background: rgba(34,211,238,.06); }
+    .stage { position: relative; display: inline-block; max-width: 100%; }
+    .stage img, .stage canvas { display: block; max-width: 100%; height: auto; border-radius: 6px; }
+    .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+    button, .btn { appearance: none; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 46px; font: inherit; font-weight: 600; cursor: pointer; color: #fff; background: var(--brand); text-decoration: none; display: inline-flex; align-items: center; }
+    button.secondary { background: #2A2A40; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    label { cursor: pointer; }
+    progress { width: 100%; height: 10px; accent-color: var(--accent); }
+    .ok { color: var(--ok); } .warn { color: var(--warn); }
+    ol li { margin: 6px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Compile your card → <code>targets.mind</code></h1>
+  <p class="muted">
+    MindAR can't track a JPG directly: it needs the image's feature points pre-computed into a
+    <code>.mind</code> file. This page runs the official <b>MindAR 1.2.5</b> compiler (the same version the AR page uses)
+    entirely in your browser — the image is not uploaded anywhere.
+  </p>
+
+  <section class="panel">
+    <div id="drop" class="drop">
+      <div id="empty">
+        <p><b>Drop your card image here</b> or choose a file below.</p>
+        <p class="muted">Looking for <code>assets/card.jpg</code> automatically…</p>
+      </div>
+      <div id="stage" class="stage" hidden>
+        <img id="preview" alt="Card preview" />
+        <canvas id="points"></canvas>
+      </div>
+    </div>
+
+    <div class="row">
+      <label class="btn" style="background:#2A2A40">
+        Choose image…
+        <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+      </label>
+      <label><input id="resize" type="checkbox" checked /> Resize to max 1024 px (recommended)</label>
+    </div>
+
+    <p id="info" class="muted"></p>
+
+    <div class="row">
+      <button id="compile" type="button" disabled>Compile</button>
+      <a id="download" class="btn" download="targets.mind" hidden>Download targets.mind</a>
+    </div>
+    <progress id="progress" max="100" value="0" hidden></progress>
+    <p id="status"></p>
+  </section>
+
+  <h2>Next steps</h2>
+  <ol>
+    <li>Save the downloaded file as <code>assets/targets.mind</code> (exactly this name).</li>
+    <li>Reload the AR page — the "target not set up" message disappears.</li>
+    <li>Every time you change the card design, compile again.</li>
+  </ol>
+
+  <h2>Reading the result</h2>
+  <p class="muted">
+    After compiling, the dots drawn on your card are the feature points MindAR will track.
+    Many dots spread across the <i>whole</i> card = stable tracking. Large empty areas (plain background,
+    big blocks of one colour) and very few dots = the card will be hard to detect. See README.md, section 9.
+  </p>
+  <p class="muted">Alternative: the official online compiler at
+    <a style="color:var(--accent)" href="https://hiukim.github.io/mind-ar-js-doc/tools/compile" target="_blank" rel="noopener noreferrer">hiukim.github.io/mind-ar-js-doc/tools/compile</a>.
+  </p>
+</main>
+
+<script type="module">
+  // Pinned to the same MindAR version as index.html — .mind files are version-specific.
+  import { Compiler } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js';
+
+  const $ = (id) => document.getElementById(id);
+  const MAX_SIDE = 1024;
+  let sourceImage = null;   // the image as loaded (full size)
+  let sourceName = '';
+
+  function loadImage(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Could not load ' + url));
+      img.src = url;
+    });
+  }
+
+  function setStatus(html, cls = '') {
+    $('status').className = cls;
+    $('status').innerHTML = html;
+  }
+
+  function showImage(img, name) {
+    sourceImage = img;
+    sourceName = name;
+    $('preview').src = img.src;
+    $('stage').hidden = false;
+    $('empty').hidden = true;
+    $('compile').disabled = false;
+    $('download').hidden = true;
+    clearPoints();
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const aspect = (h / w).toFixed(3);
+    let note = `<b>${name}</b> — ${w} × ${h} px. In AR the card is 1 unit wide and <b>${aspect}</b> units tall.`;
+    if (Math.min(w, h) < 400) note += ' <span class="warn">This image is small — use at least ~600 px on the short side.</span>';
+    $('info').innerHTML = note;
+    setStatus('Ready. Press <b>Compile</b>.');
+  }
+
+  /** Downscales very large images: faster compile, smaller .mind, same tracking quality. */
+  async function prepareImage(img) {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const scale = $('resize').checked ? Math.min(1, MAX_SIDE / Math.max(w, h)) : 1;
+    if (scale === 1) return img;
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
+    const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return loadImage(c.toDataURL('image/png'));
+  }
+
+  function clearPoints() {
+    const c = $('points');
+    c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  }
+
+  /** Draws the tracking feature points (first/largest scale) over the preview. */
+  function drawPoints(level, imgW, imgH) {
+    const c = $('points');
+    c.width = imgW;
+    c.height = imgH;
+    const g = c.getContext('2d');
+    const sx = imgW / level.width, sy = imgH / level.height;
+    const r = Math.max(3, imgW / 160);
+    g.fillStyle = 'rgba(34, 211, 238, 0.9)';
+    g.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+    g.lineWidth = r / 2;
+    for (const p of level.points) {
+      g.beginPath();
+      g.arc(p.x * sx, p.y * sy, r, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+  }
+
+  async function compile() {
+    if (!sourceImage) return;
+    $('compile').disabled = true;
+    $('download').hidden = true;
+    $('progress').hidden = false;
+    $('progress').value = 0;
+    setStatus('Compiling… this can take 10–60 seconds. Keep this tab open.');
+    const t0 = performance.now();
+    try {
+      const img = await prepareImage(sourceImage);
+      const compiler = new Compiler();
+      const dataList = await compiler.compileImageTargets([img], (p) => { $('progress').value = p; });
+      const buffer = await compiler.exportData();
+      const blob = new Blob([buffer], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const link = $('download');
+      link.href = url;
+      link.hidden = false;
+      link.click(); // start the download right away
+
+      const level0 = dataList[0].trackingData[0];
+      drawPoints(level0, sourceImage.naturalWidth, sourceImage.naturalHeight);
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      setStatus(`✅ Done in ${secs}s — <b>${level0.points.length}</b> tracking points found, file size ${(blob.size / 1024).toFixed(0)} KB.
+        Save it as <code>assets/targets.mind</code>.`, 'ok');
+      window.compileResult = { size: blob.size, points: level0.points.length }; // used by automated tests
+    } catch (err) {
+      console.error(err);
+      setStatus('❌ Compile failed: ' + (err && err.message || err), 'warn');
+    } finally {
+      $('compile').disabled = false;
+      $('progress').hidden = true;
+    }
+  }
+
+  function useFile(file) {
+    if (!file || !file.type.startsWith('image/')) return setStatus('Please choose a JPG or PNG image.', 'warn');
+    loadImage(URL.createObjectURL(file)).then((img) => showImage(img, file.name))
+      .catch((e) => setStatus(e.message, 'warn'));
+  }
+
+  $('compile').addEventListener('click', compile);
+  $('file').addEventListener('change', (e) => useFile(e.target.files[0]));
+  const drop = $('drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('is-over');
+    useFile(e.dataTransfer.files[0]);
+  });
+
+  // Try the project's card automatically.
+  (async () => {
+    if (location.protocol === 'file:') return;
+    for (const name of ['card.jpg', 'card.jpeg', 'card.png']) {
+      try {
+        const img = await loadImage(`../assets/${name}?v=${Date.now()}`);
+        showImage(img, 'assets/' + name);
+        return;
+      } catch (e) { /* try next */ }
+    }
+    $('empty').querySelector('.muted').textContent = 'No assets/card.jpg found — choose your card image manually.';
+  })();
+
+  if (location.protocol === 'file:') {
+    setStatus('⚠️ Opened as a file:// page — browsers block reading image pixels here. Start a local server ' +
+      '(e.g. <code>npx serve .</code>) and open <code>http://localhost:3000/tools/compile.html</code>.', 'warn');
+  }
+</script>
+</body>
+</html>

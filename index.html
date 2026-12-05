@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <!-- viewport-fit=cover lets the UI use the full screen on notched iPhones -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0B14" />
+  <meta name="description" content="Point your camera at Raximbek's business card to see it come alive." />
+  <title>Raximbek — AR Business Card</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%236D5DFC%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2736%27 font-family=%27Arial%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27white%27%3ER%3C/text%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="./style.css" />
+
+  <!--
+    Libraries — pinned versions from jsDelivr.
+    ORDER MATTERS: A-Frame first, then MindAR (MindAR registers A-Frame components).
+  -->
+  <script src="https://cdn.jsdelivr.net/npm/aframe@1.6.0/dist/aframe-v1.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <!-- Your settings, then the app logic. -->
+  <script src="./config.js"></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+
+  <!-- =====================================================================
+       2D OVERLAYS (normal HTML on top of the camera view)
+       ===================================================================== -->
+
+  <!-- Loading / start / error screen. app.js swaps its content by state. -->
+  <section id="screen" class="screen" aria-live="polite">
+    <div class="screen__card">
+      <div class="brand-mark" aria-hidden="true"><span id="brand-initial">R</span></div>
+      <h1 id="screen-name">Raximbek</h1>
+      <p id="screen-tagline" class="muted"></p>
+
+      <!-- State: loading -->
+      <div id="state-loading" class="state">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="loading-text">Loading…</p>
+      </div>
+
+      <!-- State: ready to start (a tap is needed so the video can play later on iOS) -->
+      <div id="state-start" class="state" hidden>
+        <button id="start-btn" class="btn btn--primary" type="button">Start AR</button>
+        <p class="muted small">Your browser will ask for camera access. Nothing is recorded or uploaded.</p>
+      </div>
+
+      <!-- State: error / setup message (filled in by app.js) -->
+      <div id="state-message" class="state state--message" hidden>
+        <h2 id="message-title"></h2>
+        <div id="message-body"></div>
+        <button id="retry-btn" class="btn" type="button" hidden>Try again</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- "Point your camera at the card" hint. pointer-events: none so taps reach the 3D buttons. -->
+  <section id="hint" class="hint" hidden>
+    <div class="hint__frame">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <img id="hint-card" class="hint__card" alt="" hidden />
+      <div class="hint__scanline"></div>
+    </div>
+    <p class="hint__text">Point your camera at the card</p>
+  </section>
+
+  <!-- Video sound control (only shown while a real video is on screen) -->
+  <button id="unmute-btn" class="pill-btn" type="button" hidden>🔇 Tap to unmute</button>
+
+  <!-- Small message that appears after tapping a social button (fallback link if a pop-up was blocked) -->
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- Hidden holders for generated canvases and the <video> element (textures for A-Frame) -->
+  <div id="texture-holder" aria-hidden="true" style="display:none"></div>
+
+
+  <!-- =====================================================================
+       AR SCENE
+       - mindar-image: autoStart is OFF. app.js first checks that targets.mind
+         exists, sets the target path + tracking options from config.js, and only
+         then calls start(). MindAR's built-in UI is off; we use our own above.
+       - The camera MUST be an <a-camera> element (MindAR looks it up by tag name).
+       ===================================================================== -->
+  <a-scene
+    id="scene"
+    mindar-image="autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1"
+    color-space="sRGB"
+    renderer="colorManagement: true; antialias: true; alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+    loading-screen="enabled: false">
+
+    <!-- Camera with touch/mouse "cursor": a tap on the screen casts a ray
+         from the finger position and clicks the first .clickable object hit. -->
+    <a-camera
+      position="0 0 0"
+      look-controls="enabled: false"
+      wasd-controls="enabled: false"
+      cursor="fuse: false; rayOrigin: mouse;"
+      raycaster="far: 10000; objects: .clickable">
+    </a-camera>
+
+    <!-- Lights for the 3D model -->
+    <a-entity light="type: ambient; intensity: 1.2"></a-entity>
+    <a-entity light="type: directional; intensity: 2.2" position="0.4 1 1.2"></a-entity>
+
+    <!-- Everything inside this entity is anchored to the printed card.
+         MindAR shows it on targetFound and hides it on targetLost.
+         The empty "anchor" entities are positioned from config.js and filled by app.js. -->
+    <a-entity id="card-target" mindar-image-target="targetIndex: 0">
+      <a-entity id="model-anchor"></a-entity>
+      <a-entity id="name-anchor"></a-entity>
+      <a-entity id="video-anchor"></a-entity>
+      <a-entity id="socials-anchor"></a-entity>
+      <a-entity id="debug-anchor"></a-entity>
+    </a-entity>
+  </a-scene>
+</body>
+</html>
