@@ -41,6 +41,7 @@
      ====================================================================== */
   function showState(name) {
     ['loading', 'start', 'message'].forEach((n) => { $('state-' + n).hidden = n !== name; });
+    $('steps').hidden = name === 'message'; // the 1-2-3 steps make no sense next to an error
     const screen = $('screen');
     screen.hidden = false;
     screen.classList.remove('is-hiding');
@@ -73,9 +74,69 @@
     root.setProperty('--accent', CFG.accentColor);
     const name = CFG.profile.name || '';
     $('screen-name').textContent = name;
-    $('brand-initial').textContent = (name.trim()[0] || '★').toUpperCase();
-    $('screen-tagline').textContent = 'Interactive AR business card';
+    $('fallback-name').textContent = name + '.';
+    $('screen-role').textContent = CFG.profile.role || '';
+    $('screen-role').hidden = !CFG.profile.role;
+
+    // Top bar shows the website's domain (from the "website" social link), if there is one.
+    const site = (CFG.socials.links || []).find((l) => l.id === 'website' && isConfiguredUrl(l.url));
+    if (site) $('screen-site').textContent = new URL(site.url).hostname.replace(/^www\./, '');
+    else $('screen-site').hidden = true;
+
     $('retry-btn').addEventListener('click', () => location.reload());
+    buildHeroCard();
+    buildDirectLinks();
+    enableCardTilt();
+  }
+
+  /** The start screen shows the real card image; a designed stand-in if card.jpg is missing. */
+  function buildHeroCard() {
+    loadImage(CFG.assets.cardPreview).then((img) => {
+      if (img) {
+        $('hero-card').src = img.src;
+        $('hero-card').hidden = false;
+      } else {
+        $('hero-card-fallback').hidden = false;
+      }
+    });
+  }
+
+  /** Plain links on the start screen — they still work if the camera can't be used. */
+  function buildDirectLinks() {
+    const links = (CFG.socials.links || []).filter((l) => isConfiguredUrl(l.url));
+    if (!links.length) return;
+    const list = $('direct-list');
+    links.forEach((link) => {
+      const a = document.createElement('a');
+      a.className = 'chip';
+      a.href = link.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const icon = document.createElement('span');
+      icon.className = 'chip__icon';
+      icon.style.background = link.color || CFG.brandColor;
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = link.icon;
+      img.onerror = () => { icon.textContent = (link.label || '?')[0]; img.remove(); };
+      icon.appendChild(img);
+      a.append(icon, document.createTextNode(link.label));
+      list.appendChild(a);
+    });
+    $('direct-links').hidden = false;
+  }
+
+  /** On computers, the card leans gently toward the mouse pointer. */
+  function enableCardTilt() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const card = $('card3d');
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || $('screen').hidden) return;
+      const dx = e.clientX / window.innerWidth - 0.5;
+      const dy = e.clientY / window.innerHeight - 0.5;
+      card.style.setProperty('--ry', `${-18 + dx * 16}deg`);
+      card.style.setProperty('--rx', `${16 - dy * 12}deg`);
+    });
   }
 
   /* ======================================================================
@@ -898,7 +959,8 @@
 
     // Proactive tip for in-app browsers that often block the camera.
     if (/Instagram|FBAN|FBAV|Line\/|Snapchat|TikTok|musical_ly/i.test(navigator.userAgent)) {
-      $('screen-tagline').textContent = 'Tip: if the camera doesn’t start, open this page in Safari or Chrome.';
+      $('screen-tip').textContent = 'If the camera doesn’t start, open this page in Safari or Chrome.';
+      $('screen-tip').hidden = false;
     }
 
     showState('start');

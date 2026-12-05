@@ -17,6 +17,8 @@ window.AR_CONFIG = {
   /* ---------- Profile (shown on the loading screen and in AR) ---------- */
   profile: {
     name: 'Raximbek',
+    // Shown under your name on the start screen (same as on the printed card). '' hides it.
+    role: 'Web Developer',
     // Placeholder tagline — replace with your own (e.g. "Web Developer").
     // Set to '' to hide it.
     tagline: 'Tap a button below to connect',

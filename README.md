@@ -139,6 +139,7 @@ Barcha shaxsiy ma’lumotlar va joylashuv qiymatlari `config.js` faylida:
 
 - `profile.name` / `profile.tagline`: yuklanish ekranida va AR’dagi ism yorlig‘ida ko‘rsatiladi.
   Tagline hozircha vaqtinchalik matn — o‘zingiznikiga almashtiring (masalan, “Web Developer”).
+- `profile.role`: boshlang‘ich sahifada ismingiz ostida ko‘rsatiladigan lavozim (vizitkadagi kabi “Web Developer”).
 - `brandColor` / `accentColor`: o‘rinbosar model, ramkalar, yuklanish ekrani ranglari.
 - `socials.links`: to‘rtta havolangiz. **Tugmani yashirish uchun `url: ''` qilib qo‘ying.** Ro‘yxatdagi tartib = ekrandagi tartib.
 - `deployedUrl`: saytingizning ommaviy manzili, QR vositasi uchun ishlatiladi.

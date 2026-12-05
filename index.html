@@ -4,11 +4,15 @@
   <meta charset="utf-8" />
   <!-- viewport-fit=cover lets the UI use the full screen on notched iPhones -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B0B14" />
+  <meta name="theme-color" content="#0D0B1E" />
   <meta name="description" content="Point your camera at Raximbek's business card to see it come alive." />
   <title>Raximbek — AR Business Card</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%236D5DFC%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2736%27 font-family=%27Arial%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27white%27%3ER%3C/text%3E%3C/svg%3E" />
 
+  <!-- Same typefaces as the printed card (falls back to system fonts offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500;700&display=swap" />
   <link rel="stylesheet" href="./style.css" />
 
   <!--
@@ -28,30 +32,75 @@
        2D OVERLAYS (normal HTML on top of the camera view)
        ===================================================================== -->
 
-  <!-- Loading / start / error screen. app.js swaps its content by state. -->
+  <!-- Start screen: the printed card floats in 3D and gets "scanned", next to the
+       name and the Start button. app.js switches the action area between
+       loading / start / message states. -->
   <section id="screen" class="screen" aria-live="polite">
-    <div class="screen__card">
-      <div class="brand-mark" aria-hidden="true"><span id="brand-initial">R</span></div>
-      <h1 id="screen-name">Raximbek</h1>
-      <p id="screen-tagline" class="muted"></p>
+    <header class="topbar mono">
+      <span id="screen-site">rakhimdev.uz</span>
+      <span class="topbar__tag">AR business card</span>
+    </header>
 
-      <!-- State: loading -->
-      <div id="state-loading" class="state">
-        <div class="spinner" aria-hidden="true"></div>
-        <p id="loading-text">Loading…</p>
+    <div class="hero">
+      <!-- Signature: the real card (assets/card.jpg) tilted in 3D with a scan beam -->
+      <div class="stage" id="stage" aria-hidden="true">
+        <div class="card3d" id="card3d">
+          <img id="hero-card" class="card3d__img" alt="" hidden />
+          <div id="hero-card-fallback" class="card3d__fallback" hidden>
+            <span class="mono">// hello, world_</span>
+            <strong id="fallback-name">Raximbek.</strong>
+          </div>
+          <span class="card3d__beam"></span>
+          <span class="card3d__bracket card3d__bracket--tl"></span>
+          <span class="card3d__bracket card3d__bracket--br"></span>
+        </div>
+        <div class="stage__shadow"></div>
       </div>
 
-      <!-- State: ready to start (a tap is needed so the video can play later on iOS) -->
-      <div id="state-start" class="state" hidden>
-        <button id="start-btn" class="btn btn--primary" type="button">Start AR</button>
-        <p class="muted small">Your browser will ask for camera access. Nothing is recorded or uploaded.</p>
-      </div>
+      <div class="copy">
+        <h1 class="name"><span id="screen-name">Raximbek</span><span class="name__dot">.</span></h1>
+        <p id="screen-role" class="role">Web Developer</p>
 
-      <!-- State: error / setup message (filled in by app.js) -->
-      <div id="state-message" class="state state--message" hidden>
-        <h2 id="message-title"></h2>
-        <div id="message-body"></div>
-        <button id="retry-btn" class="btn" type="button" hidden>Try again</button>
+        <!-- A real sequence, so it is numbered -->
+        <ol id="steps" class="steps">
+          <li><b class="mono">1</b>Tap Start AR</li>
+          <li><b class="mono">2</b>Allow the camera</li>
+          <li><b class="mono">3</b>Point it at the card</li>
+        </ol>
+
+        <div class="action">
+          <!-- State: loading -->
+          <div id="state-loading" class="state">
+            <button class="btn btn--primary" type="button" disabled>
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="loading-text">Loading…</span>
+            </button>
+          </div>
+
+          <!-- State: ready (a tap is needed so the video can play later on iOS) -->
+          <div id="state-start" class="state" hidden>
+            <button id="start-btn" class="btn btn--primary" type="button">
+              Start AR
+              <svg class="btn__arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+            <p class="note">The camera view stays on your phone. Nothing is recorded or uploaded.</p>
+          </div>
+
+          <!-- State: error / setup message (filled in by app.js) -->
+          <div id="state-message" class="state state--message" hidden>
+            <h2 id="message-title"></h2>
+            <div id="message-body"></div>
+            <button id="retry-btn" class="btn btn--ghost" type="button" hidden>Try again</button>
+          </div>
+        </div>
+
+        <p id="screen-tip" class="tip" hidden></p>
+
+        <!-- Direct links: still useful if the camera can't be used -->
+        <nav id="direct-links" class="direct" aria-label="Contact links" hidden>
+          <p class="direct__label mono">or open directly</p>
+          <div id="direct-list" class="direct__list"></div>
+        </nav>
       </div>
     </div>
   </section>

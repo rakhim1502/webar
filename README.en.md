@@ -130,6 +130,7 @@ Everything personal and every layout value is in `config.js`:
 
 - `profile.name` / `profile.tagline`: shown on the loading screen and the AR name tag.
   The tagline is a placeholder, so replace it (e.g. "Web Developer").
+- `profile.role`: shown under your name on the start screen ("Web Developer", as on the card).
 - `brandColor` / `accentColor`: placeholder model, frames, loading screen.
 - `socials.links`: your four links. **Set `url: ''` to hide a button.** Order = order on screen.
 - `deployedUrl`: your public URL, used by the QR tool.
