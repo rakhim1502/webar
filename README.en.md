@@ -36,7 +36,6 @@ Built with **A-Frame 1.6.0** + **MindAR.js 1.2.5** (image tracking), loaded from
 /app.js              Logic: asset checks, placeholders, MindAR events, video, buttons
 /tools/compile.html  Compiles assets/card.jpg → targets.mind in your browser
 /tools/qr.html       QR code generator for your deployed URL (refuses localhost)
-/tools/card-design.html  Source of the card.jpg design (edit + re-export instructions inside)
 /assets/
    card.jpg          your card design (you add it)
    targets.mind      compiled tracking data (you generate it, see step 4)
@@ -130,7 +129,7 @@ Everything personal and every layout value is in `config.js`:
 
 - `profile.name` / `profile.tagline`: shown on the loading screen and the AR name tag.
   The tagline is a placeholder, so replace it (e.g. "Web Developer").
-- `profile.role`: shown under your name on the start screen ("Web Developer", as on the card).
+- `profile.role`: shown under your name on the start screen ("Fullstack Developer", as on the card).
 - `brandColor` / `accentColor`: placeholder model, frames, loading screen.
 - `socials.links`: your four links. **Set `url: ''` to hide a button.** Order = order on screen.
 - `deployedUrl`: your public URL, used by the QR tool.
@@ -142,8 +141,8 @@ Units are relative to the card:
 
 ```
           +Y
-           ↑        model (0, 0.78, 0.12)
-           │        name tag (0, 0.43)
+           ↑        model (0, 0.84, 0.12)
+           │        name tag (0, 0.46)
    ┌───────┼───────┐
    │       │(0,0,0)│ ──→ +X        video (1.12, 0, 0)  ← landscape screens
    │     CARD      │

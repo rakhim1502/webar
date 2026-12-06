@@ -39,7 +39,6 @@ Build (yig‘ish) bosqichi yo‘q.
 /app.js              Mantiq: fayllarni tekshirish, o‘rinbosarlar, MindAR hodisalari, video, tugmalar
 /tools/compile.html  assets/card.jpg → targets.mind faylini brauzerda kompilyatsiya qiladi
 /tools/qr.html       Joylashtirilgan sayt manzili uchun QR kod generatori (localhost’ni rad etadi)
-/tools/card-design.html  card.jpg vizitka dizaynining manbasi (tahrirlash va qayta eksport qilish uchun)
 /assets/
    card.jpg          vizitkangiz dizayni (o‘zingiz qo‘shasiz)
    targets.mind      kuzatish ma’lumotlari (o‘zingiz yaratasiz, 4-bo‘limga qarang)
@@ -139,7 +138,7 @@ Barcha shaxsiy ma’lumotlar va joylashuv qiymatlari `config.js` faylida:
 
 - `profile.name` / `profile.tagline`: yuklanish ekranida va AR’dagi ism yorlig‘ida ko‘rsatiladi.
   Tagline hozircha vaqtinchalik matn — o‘zingiznikiga almashtiring (masalan, “Web Developer”).
-- `profile.role`: boshlang‘ich sahifada ismingiz ostida ko‘rsatiladigan lavozim (vizitkadagi kabi “Web Developer”).
+- `profile.role`: boshlang‘ich sahifada ismingiz ostida ko‘rsatiladigan lavozim (vizitkadagi kabi “Fullstack Developer”).
 - `brandColor` / `accentColor`: o‘rinbosar model, ramkalar, yuklanish ekrani ranglari.
 - `socials.links`: to‘rtta havolangiz. **Tugmani yashirish uchun `url: ''` qilib qo‘ying.** Ro‘yxatdagi tartib = ekrandagi tartib.
 - `deployedUrl`: saytingizning ommaviy manzili, QR vositasi uchun ishlatiladi.
@@ -151,8 +150,8 @@ bog‘langan holda qoladi. O‘lchov birligi vizitkaga nisbatan:
 
 ```
           +Y
-           ↑        model (0, 0.78, 0.12)
-           │        ism yorlig‘i (0, 0.43)
+           ↑        model (0, 0.84, 0.12)
+           │        ism yorlig‘i (0, 0.46)
    ┌───────┼───────┐
    │       │(0,0,0)│ ──→ +X        video (1.12, 0, 0)  ← gorizontal (landscape) ekranda
    │   VIZITKA     │

@@ -18,7 +18,7 @@ window.AR_CONFIG = {
   profile: {
     name: 'Raximbek',
     // Shown under your name on the start screen (same as on the printed card). '' hides it.
-    role: 'Web Developer',
+    role: 'Fullstack Developer',
     // Placeholder tagline — replace with your own (e.g. "Web Developer").
     // Set to '' to hide it.
     tagline: 'Tap a button below to connect',
@@ -58,7 +58,7 @@ window.AR_CONFIG = {
 
   /* ---------- 3D model (floats above the top edge of the card) ---------- */
   model: {
-    position: '0 0.78 0.12',
+    position: '0 0.84 0.12',
     rotation: '0 0 0',
     scale: '1 1 1',
     size: 0.45,          // the model is auto-fitted so its largest side = this many card-widths
@@ -67,7 +67,7 @@ window.AR_CONFIG = {
 
   /* ---------- Name tag (between the model and the card) ---------- */
   nameTag: {
-    position: '0 0.43 0.02',
+    position: '0 0.46 0.02',
     rotation: '0 0 0',
     scale: '1 1 1',
     width: 0.9,

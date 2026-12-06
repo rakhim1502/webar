@@ -93,6 +93,8 @@
   function buildHeroCard() {
     loadImage(CFG.assets.cardPreview).then((img) => {
       if (img) {
+        // Match the 3D card and the AR hint frame to the card image's real proportions.
+        document.documentElement.style.setProperty('--card-ratio', String(img.naturalWidth / img.naturalHeight));
         $('hero-card').src = img.src;
         $('hero-card').hidden = false;
       } else {
