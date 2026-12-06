@@ -16,6 +16,7 @@
   const CFG = window.AR_CONFIG;
   const DEBUG = new URLSearchParams(location.search).has('debug');
   const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  const INK = CFG.inkColor || '#091C2B'; // navy panels in AR (name tag, video placeholder)
 
   const $ = (id) => document.getElementById(id);
   const scene = $('scene');
@@ -416,8 +417,10 @@
     const W = 1024, H = tagline ? 250 : 170;
     const g = makeCanvas('tex-name', W, H).getContext('2d');
     roundRect(g, 0, 0, W, H, 56);
-    g.fillStyle = 'rgba(12, 12, 22, 0.82)';
+    g.globalAlpha = 0.88;
+    g.fillStyle = INK;
     g.fill();
+    g.globalAlpha = 1;
     const grad = g.createLinearGradient(0, 0, W, 0);
     grad.addColorStop(0, CFG.brandColor);
     grad.addColorStop(1, CFG.accentColor);
@@ -430,7 +433,7 @@
     fitFont(g, name, W - 120, 700, 96);
     g.fillText(name, W / 2, tagline ? 96 : H / 2 - 4);
     if (tagline) {
-      g.fillStyle = '#C9C9DA';
+      g.fillStyle = CFG.brandColor;
       fitFont(g, tagline, W - 120, 500, 46);
       g.fillText(tagline, W / 2, 182);
     }
@@ -446,23 +449,30 @@
   function drawVideoPlaceholder() {
     const W = 1024, H = 576;
     const g = makeCanvas('tex-video-placeholder', W, H).getContext('2d');
-    const bg = g.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, CFG.brandColor);
-    bg.addColorStop(1, '#0B0B14');
-    g.fillStyle = bg;
+    // navy panel like the card, with a gold sweep in the corner
+    g.fillStyle = INK;
     g.fillRect(0, 0, W, H);
+    const sweep = g.createLinearGradient(W * 0.6, 0, W, H);
+    sweep.addColorStop(0, CFG.accentColor);
+    sweep.addColorStop(1, CFG.brandColor);
+    g.globalAlpha = 0.9;
+    g.fillStyle = sweep;
+    g.beginPath(); g.moveTo(W * 0.78, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(W * 0.92, H);
+    g.bezierCurveTo(W * 0.98, H * 0.6, W * 0.7, H * 0.4, W * 0.78, 0); g.fill();
+    g.globalAlpha = 1;
     // subtle diagonal stripes
-    g.strokeStyle = 'rgba(255,255,255,0.05)';
+    g.strokeStyle = 'rgba(255,255,255,0.04)';
     g.lineWidth = 18;
     for (let x = -H; x < W; x += 64) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.stroke(); }
-    // play button
-    g.fillStyle = 'rgba(255,255,255,0.16)';
+    // play button: gold disc, navy triangle
+    g.fillStyle = CFG.brandColor;
     g.beginPath(); g.arc(W / 2, 220, 92, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#FFFFFF';
+    g.fillStyle = INK;
     g.beginPath(); g.moveTo(W / 2 - 30, 172); g.lineTo(W / 2 - 30, 268); g.lineTo(W / 2 + 52, 220); g.closePath(); g.fill();
     // text
     g.textAlign = 'center';
     g.textBaseline = 'middle';
+    g.fillStyle = '#FFFFFF';
     g.font = `700 64px ${FONT}`;
     g.fillText('Intro video', W / 2, 382);
     g.fillStyle = 'rgba(255,255,255,0.75)';

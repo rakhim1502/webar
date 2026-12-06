@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Target Compiler</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%236D5DFC%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2736%27 font-family=%27Arial%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27white%27%3ER%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%23091C2B%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2736%27 font-family=%27Arial%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27%23EAC57D%27%3ER%3C/text%3E%3C/svg%3E" />
   <style>
-    :root { --bg:#0B0B14; --panel:#151524; --line:#2A2A40; --text:#F5F5FA; --muted:#A3A3B8; --brand:#6D5DFC; --accent:#22D3EE; --ok:#34D399; --warn:#FBBF24; }
+    :root { --bg:#091C2B; --panel:#0F2638; --line:#23415A; --text:#F7F1E6; --muted:#A3B4C4; --brand:#EAC57D; --accent:#F8D36E; --ok:#34D399; --warn:#FBBF24; }
     * { box-sizing: border-box; }
     body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
     main { max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }
@@ -17,12 +17,12 @@
     code { font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 14px; background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 5px; }
     .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 18px; }
     .drop { position: relative; border: 2px dashed var(--line); border-radius: 12px; min-height: 180px; display: grid; place-items: center; text-align: center; padding: 12px; overflow: hidden; }
-    .drop.is-over { border-color: var(--accent); background: rgba(34,211,238,.06); }
+    .drop.is-over { border-color: var(--accent); background: rgba(234,197,125,.08); }
     .stage { position: relative; display: inline-block; max-width: 100%; }
     .stage img, .stage canvas { display: block; max-width: 100%; height: auto; border-radius: 6px; }
     .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
-    button, .btn { appearance: none; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 46px; font: inherit; font-weight: 600; cursor: pointer; color: #fff; background: var(--brand); text-decoration: none; display: inline-flex; align-items: center; }
+    button, .btn { appearance: none; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 46px; font: inherit; font-weight: 600; cursor: pointer; color: #091C2B; background: var(--brand); text-decoration: none; display: inline-flex; align-items: center; }
     button.secondary { background: #2A2A40; }
     button:disabled { opacity: .45; cursor: not-allowed; }
     label { cursor: pointer; }

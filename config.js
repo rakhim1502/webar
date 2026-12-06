@@ -25,9 +25,11 @@ window.AR_CONFIG = {
   },
 
   /* Brand colours (any CSS colour). Used for the placeholder model,
-     the name tag, video frame and loading screen. */
-  brandColor: '#6D5DFC',
-  accentColor: '#22D3EE',
+     the name tag, video frame and loading screen.
+     Taken from the printed card: gold on navy. */
+  brandColor: '#EAC57D',   // gold of the card's waves
+  accentColor: '#F8D36E',  // bright gold of the logo
+  inkColor: '#091C2B',     // navy background of the card (AR panels)
 
   /* Public URL where the site is deployed (used by tools/qr.html).
      Example: 'https://your-username.github.io/webar/'  — leave '' until deployed. */
